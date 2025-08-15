@@ -472,6 +472,90 @@
   75% { transform: rotate(-2deg); }
 }
 
+/* Reset Section */
+.reset-section {
+  margin-top: 1.5rem;
+  display: flex;
+  justify-content: center;
+}
+
+.reset-button {
+  background: var(--destructive) !important;
+}
+
+/* Reset Modal */
+.reset-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  backdrop-filter: blur(4px);
+}
+
+.reset-modal {
+  background: white;
+  border: var(--pixel-border);
+  border-radius: var(--radius);
+  box-shadow: var(--pixel-shadow);
+  max-width: 500px;
+  width: 90%;
+  margin: 1rem;
+  animation: modal-appear 0.3s ease-out;
+}
+
+@keyframes modal-appear {
+  0% {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.reset-modal-content {
+  padding: 2rem;
+  text-align: center;
+}
+
+.reset-modal-title {
+  color: var(--destructive);
+  font-size: 1.5rem;
+  font-weight: bold;
+  margin: 0 0 1rem 0;
+  text-shadow: 1px 1px 0px rgba(0, 0, 0, 0.1);
+}
+
+.reset-modal-text {
+  color: var(--foreground);
+  font-size: 1rem;
+  line-height: 1.6;
+  margin: 0 0 2rem 0;
+}
+
+.reset-modal-actions {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.confirm-reset {
+  background: var(--destructive) !important;
+}
+
+.cancel-reset {
+  background: var(--secondary-pink) !important;
+  color: var(--foreground) !important;
+}
+
 /* Game Canvas */
 .game-canvas {
   background: rgba(255, 255, 255, 0.98);

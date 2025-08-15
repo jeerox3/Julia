@@ -9,9 +9,10 @@ interface MainMenuProps {
 }
 
 const MainMenu: React.FC<MainMenuProps> = ({ onGameSelect }) => {
-  const { totalScore, gamesCompleted, achievements } = useGameProgress();
-  const { flowers } = useFlowerGarden();
+  const { totalScore, gamesCompleted, achievements, resetProgress } = useGameProgress();
+  const { flowers, clearGarden } = useFlowerGarden();
   const [displayMessage, setDisplayMessage] = useState("");
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
 
   // Pre-calculate random values for animations
   const [floatingFlowers] = useState(() => 
@@ -67,6 +68,12 @@ const MainMenu: React.FC<MainMenuProps> = ({ onGameSelect }) => {
     }
   ];
 
+  const handleReset = () => {
+    resetProgress();
+    clearGarden();
+    setShowResetConfirm(false);
+  };
+
   return (
     <div className="main-menu">
       {/* Floating Background Flowers */}
@@ -112,6 +119,18 @@ const MainMenu: React.FC<MainMenuProps> = ({ onGameSelect }) => {
             <span className="stat-label">Achievements</span>
           </div>
         </div>
+
+        {/* Reset Button */}
+        <div className="reset-section">
+          <PixelButton
+            onClick={() => setShowResetConfirm(true)}
+            variant="danger"
+            size="small"
+            className="reset-button"
+          >
+            🔄 Reset All Progress
+          </PixelButton>
+        </div>
       </div>
 
       {/* Game Selection */}
@@ -140,7 +159,7 @@ const MainMenu: React.FC<MainMenuProps> = ({ onGameSelect }) => {
         <div className="garden-preview">
           <h3 className="garden-title">Your Beautiful Garden 🌻</h3>
           <div className="garden-flowers">
-            {flowers.slice(0, 10).map((flower, index) => (
+            {flowers.slice(0, 10).map((flower: any, index: number) => (
               <span key={index} className="garden-flower">
                 {flower.emoji}
               </span>
@@ -148,6 +167,37 @@ const MainMenu: React.FC<MainMenuProps> = ({ onGameSelect }) => {
             {flowers.length > 10 && (
               <span className="more-flowers">+{flowers.length - 10}</span>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Reset Confirmation Modal */}
+      {showResetConfirm && (
+        <div className="reset-modal-overlay">
+          <div className="reset-modal">
+            <div className="reset-modal-content">
+              <h3 className="reset-modal-title">💔 Reset All Progress? 💔</h3>
+              <p className="reset-modal-text">
+                This will delete all your love points, achievements, and garden flowers. 
+                Are you sure you want to start over, my love?
+              </p>
+              <div className="reset-modal-actions">
+                <PixelButton
+                  onClick={handleReset}
+                  variant="danger"
+                  className="confirm-reset"
+                >
+                  Yes, Reset Everything
+                </PixelButton>
+                <PixelButton
+                  onClick={() => setShowResetConfirm(false)}
+                  variant="secondary"
+                  className="cancel-reset"
+                >
+                  No, Keep My Progress
+                </PixelButton>
+              </div>
+            </div>
           </div>
         </div>
       )}

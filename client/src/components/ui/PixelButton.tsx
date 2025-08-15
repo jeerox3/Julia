@@ -1,50 +1,39 @@
-import React from "react";
-import { cn } from "../../lib/utils";
+import React, { forwardRef } from "react";
 
 interface PixelButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: "primary" | "secondary" | "success" | "danger";
+  variant?: "primary" | "secondary" | "danger";
   size?: "small" | "medium" | "large";
   children: React.ReactNode;
 }
 
-const PixelButton: React.FC<PixelButtonProps> = ({
-  variant = "primary",
-  size = "medium",
-  className,
-  children,
-  disabled,
-  ...props
-}) => {
-  const baseClasses = "pixel-button";
-  const variantClasses = {
-    primary: "pixel-button-primary",
-    secondary: "pixel-button-secondary", 
-    success: "pixel-button-success",
-    danger: "pixel-button-danger"
-  };
-  const sizeClasses = {
-    small: "pixel-button-small",
-    medium: "pixel-button-medium",
-    large: "pixel-button-large"
-  };
+const PixelButton = forwardRef<HTMLButtonElement, PixelButtonProps>(
+  ({ variant = "primary", size = "medium", className = "", children, ...props }, ref) => {
+    const baseClasses = "pixel-button";
+    const variantClasses = {
+      primary: "pixel-button-primary",
+      secondary: "pixel-button-secondary", 
+      danger: "pixel-button-danger"
+    };
+    const sizeClasses = {
+      small: "pixel-button-small",
+      medium: "pixel-button-medium",
+      large: "pixel-button-large"
+    };
 
-  return (
-    <button
-      className={cn(
-        baseClasses,
-        variantClasses[variant],
-        sizeClasses[size],
-        disabled && "pixel-button-disabled",
-        className
-      )}
-      disabled={disabled}
-      {...props}
-    >
-      <span className="pixel-button-content">
+    const buttonClasses = `${baseClasses} ${variantClasses[variant]} ${sizeClasses[size]} ${className}`;
+
+    return (
+      <button
+        ref={ref}
+        className={buttonClasses}
+        {...props}
+      >
         {children}
-      </span>
-    </button>
-  );
-};
+      </button>
+    );
+  }
+);
+
+PixelButton.displayName = "PixelButton";
 
 export default PixelButton;

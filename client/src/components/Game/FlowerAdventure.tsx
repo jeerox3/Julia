@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { useGameProgress } from "../../lib/stores/useGameProgress";
 import { useFlowerGarden } from "../../lib/stores/useFlowerGarden";
 import { useAudio } from "../../lib/stores/useAudio";
@@ -20,14 +20,14 @@ interface CollectibleFlower {
   x: number;
   y: number;
   type: string;
-  collected: boolean;
   value: number;
+  collected: boolean;
 }
 
 interface Obstacle {
   x: number;
   y: number;
-  type: "rock" | "thorn";
+  type: string;
 }
 
 const FlowerAdventure: React.FC<FlowerAdventureProps> = ({ onBack }) => {
@@ -35,109 +35,72 @@ const FlowerAdventure: React.FC<FlowerAdventureProps> = ({ onBack }) => {
   const { addFlower } = useFlowerGarden();
   const { playSuccess, playHit } = useAudio();
 
-  const canvasRef = useRef<HTMLDivElement>(null);
-  const [player, setPlayer] = useState<Player>({ x: 50, y: 90, direction: "up" });
+  const [player, setPlayer] = useState<Player>({ x: 50, y: 50, direction: "right" });
   const [flowers, setFlowers] = useState<CollectibleFlower[]>([]);
   const [obstacles, setObstacles] = useState<Obstacle[]>([]);
   const [score, setScore] = useState(0);
   const [level, setLevel] = useState(1);
   const [timeLeft, setTimeLeft] = useState(60);
   const [gameState, setGameState] = useState<"playing" | "won" | "lost">("playing");
-  const [flowersCollected, setFlowersCollected] = useState(0);
-  const [totalFlowers, setTotalFlowers] = useState(0);
   const [keysPressed, setKeysPressed] = useState<Set<string>>(new Set());
 
-  // Pre-calculate flower types and their values
+  // Pre-calculate game elements
   const flowerTypes = useMemo(() => [
-    { emoji: "🌸", value: 10, weight: 0.3 },
-    { emoji: "🌺", value: 15, weight: 0.25 },
-    { emoji: "🌷", value: 20, weight: 0.2 },
-    { emoji: "🌹", value: 30, weight: 0.15 },
-    { emoji: "🌻", value: 25, weight: 0.1 }
+    { emoji: "🌸", value: 10 },
+    { emoji: "🌺", value: 15 },
+    { emoji: "🌷", value: 20 },
+    { emoji: "🌹", value: 25 },
+    { emoji: "🌻", value: 30 },
+    { emoji: "🌼", value: 12 }
   ], []);
 
-  // Generate level layout
-  const generateLevel = useCallback(() => {
+  const obstacleTypes = useMemo(() => ["🌳", "🌲", "🪨", "🌿"], []);
+
+  // Initialize level
+  const initializeLevel = useCallback(() => {
     const newFlowers: CollectibleFlower[] = [];
     const newObstacles: Obstacle[] = [];
     
-    const flowerCount = 8 + level * 2;
-    const obstacleCount = Math.floor(level * 1.5);
-
     // Generate flowers
+    const flowerCount = Math.min(5 + level * 2, 15);
     for (let i = 0; i < flowerCount; i++) {
-      let x, y;
-      let attempts = 0;
-      do {
-        x = Math.random() * 90 + 5;
-        y = Math.random() * 80 + 5;
-        attempts++;
-      } while (
-        attempts < 50 && 
-        (Math.abs(x - 50) < 10 && Math.abs(y - 90) < 10) // Don't spawn near player start
-      );
-
-      // Select flower type based on weights
-      const rand = Math.random();
-      let cumulativeWeight = 0;
-      let selectedFlower = flowerTypes[0];
-      
-      for (const flower of flowerTypes) {
-        cumulativeWeight += flower.weight;
-        if (rand <= cumulativeWeight) {
-          selectedFlower = flower;
-          break;
-        }
-      }
-
+      const flowerType = flowerTypes[Math.floor(Math.random() * flowerTypes.length)];
       newFlowers.push({
         id: i,
-        x,
-        y,
-        type: selectedFlower.emoji,
-        collected: false,
-        value: selectedFlower.value
+        x: Math.random() * 80 + 10, // Keep within bounds
+        y: Math.random() * 80 + 10,
+        type: flowerType.emoji,
+        value: flowerType.value,
+        collected: false
       });
     }
 
     // Generate obstacles
+    const obstacleCount = Math.min(3 + level, 8);
     for (let i = 0; i < obstacleCount; i++) {
-      let x, y;
-      let attempts = 0;
-      do {
-        x = Math.random() * 90 + 5;
-        y = Math.random() * 80 + 5;
-        attempts++;
-      } while (
-        attempts < 50 && 
-        (Math.abs(x - 50) < 15 && Math.abs(y - 90) < 15) && // Don't spawn near player
-        newFlowers.some(f => Math.abs(f.x - x) < 8 && Math.abs(f.y - y) < 8) // Don't overlap flowers
-      );
-
+      const obstacleType = obstacleTypes[Math.floor(Math.random() * obstacleTypes.length)];
       newObstacles.push({
-        x,
-        y,
-        type: Math.random() < 0.7 ? "rock" : "thorn"
+        x: Math.random() * 80 + 10,
+        y: Math.random() * 80 + 10,
+        type: obstacleType
       });
     }
 
     setFlowers(newFlowers);
     setObstacles(newObstacles);
-    setPlayer({ x: 50, y: 90, direction: "up" });
-    setFlowersCollected(0);
-    setTotalFlowers(flowerCount);
+    setPlayer({ x: 10, y: 10, direction: "right" });
     setTimeLeft(60 + level * 10);
     setGameState("playing");
-  }, [level, flowerTypes]);
+  }, [level, flowerTypes, obstacleTypes]);
 
-  // Initialize level
+  // Initialize game
   useEffect(() => {
-    generateLevel();
-  }, [generateLevel]);
+    initializeLevel();
+  }, [initializeLevel]);
 
   // Timer
   useEffect(() => {
-    if (gameState !== "playing") return;
+    if (gameState !== "playing" || timeLeft <= 0) return;
 
     const timer = setInterval(() => {
       setTimeLeft(prev => {
@@ -150,30 +113,28 @@ const FlowerAdventure: React.FC<FlowerAdventureProps> = ({ onBack }) => {
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [gameState]);
+  }, [gameState, timeLeft]);
 
   // Keyboard controls
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      event.preventDefault();
-      setKeysPressed(prev => new Set([...prev, event.code]));
+      setKeysPressed(prev => new Set([...prev, event.key.toLowerCase()]));
     };
 
     const handleKeyUp = (event: KeyboardEvent) => {
-      event.preventDefault();
       setKeysPressed(prev => {
         const newSet = new Set(prev);
-        newSet.delete(event.code);
+        newSet.delete(event.key.toLowerCase());
         return newSet;
       });
     };
 
-    window.addEventListener("keydown", handleKeyDown);
-    window.addEventListener("keyup", handleKeyUp);
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
 
     return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-      window.removeEventListener("keyup", handleKeyUp);
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
     };
   }, []);
 
@@ -183,122 +144,130 @@ const FlowerAdventure: React.FC<FlowerAdventureProps> = ({ onBack }) => {
 
     const movePlayer = () => {
       setPlayer(prev => {
-        let newX = prev.x;
-        let newY = prev.y;
+        let newX: number = prev.x;
+        let newY: number = prev.y;
         let newDirection = prev.direction;
 
         const moveSpeed = 2;
 
-        if (keysPressed.has("KeyW") || keysPressed.has("ArrowUp")) {
-          newY = Math.max(0, prev.y - moveSpeed);
+        // Check movement keys
+        if (keysPressed.has('arrowup') || keysPressed.has('w')) {
+          newY = Math.max(5, prev.y - moveSpeed);
           newDirection = "up";
         }
-        if (keysPressed.has("KeyS") || keysPressed.has("ArrowDown")) {
+        if (keysPressed.has('arrowdown') || keysPressed.has('s')) {
           newY = Math.min(95, prev.y + moveSpeed);
           newDirection = "down";
         }
-        if (keysPressed.has("KeyA") || keysPressed.has("ArrowLeft")) {
-          newX = Math.max(0, prev.x - moveSpeed);
+        if (keysPressed.has('arrowleft') || keysPressed.has('a')) {
+          newX = Math.max(5, prev.x - moveSpeed);
           newDirection = "left";
         }
-        if (keysPressed.has("KeyD") || keysPressed.has("ArrowRight")) {
+        if (keysPressed.has('arrowright') || keysPressed.has('d')) {
           newX = Math.min(95, prev.x + moveSpeed);
           newDirection = "right";
         }
 
-        // Check obstacle collision
-        const collision = obstacles.some(obstacle => 
-          Math.abs(obstacle.x - newX) < 4 && Math.abs(obstacle.y - newY) < 4
-        );
+        // Check collision with obstacles
+        const hasCollision = obstacles.some(obstacle => {
+          const distance = Math.sqrt(
+            Math.pow(newX - obstacle.x, 2) + Math.pow(newY - obstacle.y, 2)
+          );
+          return distance < 8;
+        });
 
-        if (collision) {
-          if (obstacles.some(o => o.type === "thorn" && Math.abs(o.x - newX) < 4 && Math.abs(o.y - newY) < 4)) {
-            playHit();
-          }
-          return { ...prev, direction: newDirection }; // Don't move but update direction
+        if (hasCollision) {
+          return { ...prev, direction: newDirection };
         }
 
         return { x: newX, y: newY, direction: newDirection };
       });
     };
 
-    const movementInterval = setInterval(movePlayer, 16); // 60 FPS
-
+    const movementInterval = setInterval(movePlayer, 50);
     return () => clearInterval(movementInterval);
-  }, [gameState, keysPressed, obstacles, playHit]);
+  }, [keysPressed, obstacles, gameState]);
 
-  // Collision detection for flowers
+  // Flower collection
   useEffect(() => {
     if (gameState !== "playing") return;
 
-    flowers.forEach(flower => {
-      if (!flower.collected && 
-          Math.abs(flower.x - player.x) < 5 && 
-          Math.abs(flower.y - player.y) < 5) {
-        
-        // Collect flower
-        setFlowers(prev => prev.map(f => 
-          f.id === flower.id ? { ...f, collected: true } : f
-        ));
-        
-        setScore(prev => prev + flower.value);
-        addScore(flower.value);
-        setFlowersCollected(prev => prev + 1);
-        
-        // Add to garden
-        addFlower({
-          type: "adventure_flower",
-          emoji: flower.type,
-          level: level,
-          timestamp: Date.now()
-        });
+    const collectFlowers = () => {
+      setFlowers(prev => prev.map(flower => {
+        if (flower.collected) return flower;
 
-        playSuccess();
-      }
-    });
-  }, [player, flowers, gameState, addScore, addFlower, level, playSuccess]);
+        const distance = Math.sqrt(
+          Math.pow(player.x - flower.x, 2) + Math.pow(player.y - flower.y, 2)
+        );
+
+        if (distance < 6) {
+          // Collect flower
+          setScore(current => current + flower.value);
+          addScore(flower.value);
+          
+          addFlower({
+            type: "adventure_flower",
+            emoji: flower.type,
+            level: level,
+            timestamp: Date.now()
+          });
+
+          playSuccess();
+          return { ...flower, collected: true };
+        }
+
+        return flower;
+      }));
+    };
+
+    const collectionInterval = setInterval(collectFlowers, 100);
+    return () => clearInterval(collectionInterval);
+  }, [player, addScore, addFlower, playSuccess, level, gameState]);
 
   // Check win condition
   useEffect(() => {
-    if (gameState === "playing" && flowersCollected >= totalFlowers) {
+    const activeFlowers = flowers.filter(f => !f.collected);
+    if (activeFlowers.length === 0 && flowers.length > 0 && gameState === "playing") {
       setGameState("won");
       
-      // Bonus for completing level
+      // Level completion bonus
       const timeBonus = timeLeft * 5;
       const levelBonus = level * 100;
-      const totalBonus = timeBonus + levelBonus;
+      const finalScore = timeBonus + levelBonus;
       
-      setScore(prev => prev + totalBonus);
-      addScore(totalBonus);
+      setScore(prev => prev + finalScore);
+      addScore(finalScore);
 
-      // Achievement check
+      // Check achievements
       if (timeLeft >= 30) {
         addAchievement({
           id: "speed_collector",
           title: "Speed Collector",
-          description: "Complete adventure level with 30+ seconds remaining",
+          description: "Complete a level with 30+ seconds remaining",
           unlockedAt: Date.now()
         });
       }
 
       if (level >= 3) {
         addAchievement({
-          id: "flower_explorer",
-          title: "Flower Explorer", 
-          description: "Complete 3 adventure levels",
+          id: "adventure_master",
+          title: "Adventure Master",
+          description: "Complete 3 levels of flower adventure",
           unlockedAt: Date.now()
         });
       }
+
+      playSuccess();
     }
-  }, [gameState, flowersCollected, totalFlowers, timeLeft, level, addScore, addAchievement]);
+  }, [flowers, gameState, timeLeft, level, addScore, addAchievement, playSuccess]);
 
   const nextLevel = () => {
     setLevel(prev => prev + 1);
-    generateLevel();
+    initializeLevel();
   };
 
   const restartLevel = () => {
-    generateLevel();
+    initializeLevel();
   };
 
   const getPlayerSprite = () => {
@@ -325,33 +294,38 @@ const FlowerAdventure: React.FC<FlowerAdventureProps> = ({ onBack }) => {
             <span className="stat-value">{score}</span>
           </div>
           <div className="stat">
-            <span className="stat-label">Flowers:</span>
-            <span className="stat-value">{flowersCollected}/{totalFlowers}</span>
-          </div>
-          <div className="stat">
             <span className="stat-label">Time:</span>
             <span className="stat-value">{timeLeft}s</span>
+          </div>
+          <div className="stat">
+            <span className="stat-label">Flowers:</span>
+            <span className="stat-value">{flowers.filter(f => !f.collected).length}/{flowers.length}</span>
           </div>
         </div>
       </div>
 
-      {/* Game Canvas */}
-      <GameCanvas ref={canvasRef} className="adventure-canvas">
-        <div className="adventure-field">
-          {/* Player */}
-          <div
-            className="player"
-            style={{
-              left: `${player.x}%`,
-              top: `${player.y}%`,
-              transform: `scaleX(${player.direction === "left" ? -1 : 1})`
-            }}
-          >
-            {getPlayerSprite()}
-          </div>
+      {/* Adventure Canvas */}
+      <GameCanvas className="adventure-canvas">
+        <div className="adventure-world">
+          {/* Background */}
+          <div className="world-background">🌱</div>
 
-          {/* Flowers */}
-          {flowers.map(flower => (
+          {/* Obstacles */}
+          {obstacles.map((obstacle, index) => (
+            <div
+              key={index}
+              className="obstacle"
+              style={{
+                left: `${obstacle.x}%`,
+                top: `${obstacle.y}%`
+              }}
+            >
+              {obstacle.type}
+            </div>
+          ))}
+
+          {/* Collectible Flowers */}
+          {flowers.map((flower) => (
             !flower.collected && (
               <div
                 key={flower.id}
@@ -361,27 +335,32 @@ const FlowerAdventure: React.FC<FlowerAdventureProps> = ({ onBack }) => {
                   top: `${flower.y}%`
                 }}
               >
-                <span className="flower-emoji">{flower.type}</span>
-                <span className="flower-value">+{flower.value}</span>
+                <div className="flower-emoji">{flower.type}</div>
+                <div className="flower-value">+{flower.value}</div>
               </div>
             )
           ))}
 
-          {/* Obstacles */}
-          {obstacles.map((obstacle, index) => (
-            <div
-              key={index}
-              className={`obstacle ${obstacle.type}`}
-              style={{
-                left: `${obstacle.x}%`,
-                top: `${obstacle.y}%`
-              }}
-            >
-              {obstacle.type === "rock" ? "🗿" : "🌵"}
-            </div>
-          ))}
+          {/* Player */}
+          <div
+            className="player"
+            style={{
+              left: `${player.x}%`,
+              top: `${player.y}%`,
+              transform: player.direction === "left" ? "scaleX(-1)" : "scaleX(1)"
+            }}
+          >
+            {getPlayerSprite()}
+          </div>
         </div>
       </GameCanvas>
+
+      {/* Controls */}
+      <div className="adventure-controls">
+        <div className="controls-info">
+          <p>Use WASD or Arrow Keys to move your fairy around! 🧚‍♀️</p>
+        </div>
+      </div>
 
       {/* Game Over Screens */}
       {gameState === "won" && (
@@ -402,8 +381,7 @@ const FlowerAdventure: React.FC<FlowerAdventureProps> = ({ onBack }) => {
         <div className="game-overlay">
           <div className="game-result loss">
             <h2>💔 Time's Up! 💔</h2>
-            <p>You collected {flowersCollected}/{totalFlowers} flowers</p>
-            <p>Score: {score} love points</p>
+            <p>Don't worry, my love! Try collecting faster next time</p>
             <div className="result-actions">
               <PixelButton onClick={restartLevel}>Try Again</PixelButton>
               <PixelButton onClick={onBack} variant="secondary">Back to Menu</PixelButton>
@@ -412,15 +390,9 @@ const FlowerAdventure: React.FC<FlowerAdventureProps> = ({ onBack }) => {
         </div>
       )}
 
-      {/* Controls */}
-      <div className="game-controls">
-        <p>Use WASD or Arrow Keys to move your fairy and collect flowers! 🧚‍♀️</p>
-        <p>Avoid obstacles: 🗿 rocks block your path, 🌵 thorns hurt!</p>
-      </div>
-
       {/* Instructions */}
       <div className="game-instructions">
-        <p>💕 Guide the flower fairy to collect all the magical flowers! 💕</p>
+        <p>💕 Guide your fairy to collect all flowers while avoiding obstacles! 💕</p>
       </div>
     </div>
   );

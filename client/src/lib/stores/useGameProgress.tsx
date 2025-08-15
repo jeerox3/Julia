@@ -91,7 +91,11 @@ export const useGameProgress = create<GameProgressState>()(
         gamesCompleted: 0,
         achievements: []
       });
-      localStorage.removeItem(STORAGE_KEY);
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (error) {
+        console.error("Failed to reset progress:", error);
+      }
     }
   }))
 );
